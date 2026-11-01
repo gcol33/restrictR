@@ -160,16 +160,16 @@ adds a step with a check of your own, reported in the same format
 through
 [`fail()`](https://gillescolling.com/restrictR/reference/fail.md). The
 [reference index](https://gillescolling.com/restrictR/reference/) lists
-every built-in step, grouped into type, missingness, structure, value,
-character, file-system and function checks.
+every built-in step, grouped into type, missingness, structure,
+composition, value, character, file-system and function checks.
 
 ## Compared with checkmate
 
 [checkmate](https://CRAN.R-project.org/package=checkmate) provides
-`assert*()`, `check*()` and `test*()` functions in C that are called
-inline, one per argument, where the check is needed. restrictR names a
-contract once, reuses it across functions, and prints it as
-documentation. The two work together: a
+C-backed assertion functions that are called inline, one per argument,
+where the check is needed. restrictR names a contract once, reuses it
+across functions, and prints it as documentation. The two work together:
+a
 [`require_custom()`](https://gillescolling.com/restrictR/reference/require_custom.md)
 step can call a checkmate assertion. [Relation to
 checkmate](https://gillescolling.com/restrictR/articles/restrictR.html#relation-to-checkmate)

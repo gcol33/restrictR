@@ -50,20 +50,15 @@ operator. Define runtime contracts once and enforce them anywhere.
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="articles/restrictR.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="articles/restrictR.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/restrictR.html">Runtime Contracts for R Functions</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/gcol33/restrictR"><span class="fa fab fa-github"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -72,7 +67,6 @@ operator. Define runtime contracts once and enforce them anywhere.
     <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
   </ul>
 </li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/gcol33/restrictR"><span class="fa fab fa-github"></span></a></li>
       </ul>
 </div>
 
@@ -184,12 +178,12 @@ operator. Define runtime contracts once and enforce them anywhere.
 <span><span class="co">#&gt;   5. must have at least 1 row</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">#' @param newdata `r as_contract_text(require_newdata)`</span></span></code></pre></div>
-<p><code><a href="reference/require_custom.html">require_custom()</a></code> adds a step with a check of your own, reported in the same format through <code><a href="reference/fail.html">fail()</a></code>. The <a href="https://gillescolling.com/restrictR/reference/">reference index</a> lists every built-in step, grouped into type, missingness, structure, value, character, file-system and function checks.</p>
+<p><code><a href="reference/require_custom.html">require_custom()</a></code> adds a step with a check of your own, reported in the same format through <code><a href="reference/fail.html">fail()</a></code>. The <a href="https://gillescolling.com/restrictR/reference/">reference index</a> lists every built-in step, grouped into type, missingness, structure, composition, value, character, file-system and function checks.</p>
 </div>
 <div class="section level2">
 <h2 id="compared-with-checkmate">Compared with checkmate<a class="anchor" aria-label="anchor" href="#compared-with-checkmate"></a>
 </h2>
-<p><a href="https://CRAN.R-project.org/package=checkmate" class="external-link">checkmate</a> provides <code>assert*()</code>, <code>check*()</code> and <code>test*()</code> functions in C that are called inline, one per argument, where the check is needed. restrictR names a contract once, reuses it across functions, and prints it as documentation. The two work together: a <code><a href="reference/require_custom.html">require_custom()</a></code> step can call a checkmate assertion. <a href="https://gillescolling.com/restrictR/articles/restrictR.html#relation-to-checkmate">Relation to checkmate</a> compares them further.</p>
+<p><a href="https://CRAN.R-project.org/package=checkmate" class="external-link">checkmate</a> provides C-backed assertion functions that are called inline, one per argument, where the check is needed. restrictR names a contract once, reuses it across functions, and prints it as documentation. The two work together: a <code><a href="reference/require_custom.html">require_custom()</a></code> step can call a checkmate assertion. <a href="https://gillescolling.com/restrictR/articles/restrictR.html#relation-to-checkmate">Relation to checkmate</a> compares them further.</p>
 </div>
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
@@ -279,6 +273,8 @@ doi:10.32614/CRAN.package.restrictR
 <li><a href="https://app.codecov.io/gh/gcol33/restrictR" class="external-link"><img src="https://codecov.io/gh/gcol33/restrictR/graph/badge.svg" alt="Codecov test coverage"></a></li>
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a></li>
 <li><a href="https://CRAN.R-project.org/package=restrictR" class="external-link"><img src="https://www.r-pkg.org/badges/version/restrictR" alt="CRAN status"></a></li>
+<li><a href="https://cran.r-project.org/package=restrictR" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/restrictR" alt="CRAN downloads"></a></li>
+<li><a href="https://cran.r-project.org/package=restrictR" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/restrictR" alt="Monthly downloads"></a></li>
 </ul>
 </div>
 
