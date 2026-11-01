@@ -42,9 +42,6 @@ navbar:
     - github
     - lightswitch
   components:
-    intro:
-      text: Get started
-      href: articles/restrictR.html
     github:
       icon: fab fa-github
       href: https://github.com/gcol33/restrictR
@@ -139,10 +136,6 @@ reference:
   contents:
   - expect_valid
   - expect_invalid
-articles:
-- title: Get started
-  contents:
-  - restrictR
 footer:
   structure:
     left: developed_by
