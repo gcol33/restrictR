@@ -2,8 +2,8 @@
 
 * `require_unique()`, `require_one_of()` and `require_no_na()` fail with a
   validation error on a function, environment, formula or other language
-  object. Lists are still accepted. `require_unique()` checks a data.frame row
-  by row and reports duplicated matrix rows as rows; `require_one_of()` rejects one with a type error.
+  object. Lists are still accepted. `require_unique()` checks a data.frame or
+  matrix row by row; `require_one_of()` rejects a data.frame with a type error.
 * `require_finite()` fails with a validation error on a list, data.frame or
   function.
 * `require_contains()` and `require_set_equal()` ignore `NA` in `values`, as
@@ -16,8 +16,9 @@
 * Formula steps accept namespace-qualified objects:
   `~ sum(sapply(newdata, base::is.numeric))` depends on `newdata` only.
   Parameters of an anonymous function and names the formula assigns before
-  reading them are no longer context dependencies. The error for a missing dependency gives the
-  qualified spelling when a package object of that name exists.
+  reading them are no longer context dependencies. The error for a missing
+  dependency gives the qualified spelling when a package object of that name
+  exists.
 * `require_length_matches()`, `require_nrow_matches()` and
   `require_ncol_matches()` fail with a validation error when the formula gives
   a fractional, infinite or very large count.
