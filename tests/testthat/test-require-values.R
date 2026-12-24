@@ -302,3 +302,48 @@ test_that("require_finite fails with a validation error on non-atomic input", {
   expect_identical(validation_errors(nv, list(1)),
                    "x: must be numeric, got list")
 })
+
+
+test_that("require_unique() fails as a validation error on non-vector input", {
+  v <- restrict("x") |> require_unique()
+  expect_error(v(mean), class = "restrictR_failure")
+  expect_error(v(mean), "x: must be a vector to check uniqueness, got function")
+  expect_error(v(globalenv()), class = "restrictR_failure")
+  expect_error(v(~ a), class = "restrictR_failure")
+  expect_error(v(quote(f(a))), class = "restrictR_failure")
+  expect_false(is_valid(v, mean))
+})
+
+test_that("require_unique() keeps accepting lists and checks data.frame rows", {
+  v <- restrict("x") |> require_unique()
+  expect_silent(v(list(1, "a", 2)))
+  expect_error(v(list(1, "a", 1)), class = "restrictR_failure")
+  expect_silent(v(NULL))
+  expect_silent(v(data.frame(a = 1:2, b = c("u", "u"))))
+  expect_error(v(data.frame(a = c(1, 1, 2), b = c("u", "u", "u"))),
+               "1 duplicated row")
+})
+
+test_that("require_one_of() fails as a validation error on non-vector input", {
+  v <- restrict("x") |> require_one_of(c("a", "b"))
+  expect_error(v(mean), class = "restrictR_failure")
+  expect_error(v(mean), "must be a vector to check allowed values, got function")
+  expect_error(v(globalenv()), class = "restrictR_failure")
+  expect_error(v(data.frame(a = "a")), class = "restrictR_failure")
+  expect_error(v(data.frame(a = "a")), "got data.frame")
+  expect_silent(v(list("a", "b")))
+  expect_error(v(list("a", "z")), class = "restrictR_failure")
+})
+
+test_that("require_no_na() fails on input without elements instead of passing", {
+  v <- restrict("x") |> require_no_na()
+  for (bad in list(mean, globalenv(), quote(a), quote(f(a)), ~ a)) {
+    expect_no_warning(expect_error(v(bad), class = "restrictR_failure"))
+  }
+  expect_error(v(mean), "x: must be a vector to check for NA, got function")
+  expect_silent(v(list(1, "a")))
+  expect_error(v(list(1, NA)), "must not contain NA")
+  expect_silent(v(data.frame(a = 1:2)))
+  expect_error(v(data.frame(a = c(1, NA))), "must not contain NA")
+  expect_silent(v(NULL))
+})

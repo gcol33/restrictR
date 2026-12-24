@@ -13,7 +13,14 @@ require_no_na(restriction)
 The modified \code{restriction} object.
 }
 \description{
-Validates that the value contains no \code{NA} values. Works on any atomic type.
+Validates that the value contains no \code{NA} values.
+}
+\details{
+Works on atomic vectors of any type (factors, dates and matrices
+included), on lists, where an element that is a single \code{NA} counts, and
+on data.frames. Input that has no elements to test (a function, an
+environment, a formula or another language object) fails with a type
+error.
 }
 \seealso{
 Other missingness checks:

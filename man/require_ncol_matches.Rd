@@ -19,6 +19,19 @@ Validates that \code{ncol(value)} equals the result of evaluating a formula.
 The formula is evaluated using only explicitly passed context arguments,
 plus \code{.value} (the validated value) and \code{.name} (the restriction name).
 }
+\section{Formula variables}{
+
+Every variable the formula reads is a context dependency that must be
+passed by name when the validator is called. The name of a called function
+(\code{nrow} in \code{~ nrow(newdata)}) is not a variable and is looked up from where
+the formula was written. An object used as a value is a variable, also
+when a function or constant of that name exists (\code{is.numeric} in
+\code{~ sum(sapply(newdata, is.numeric))}, \code{pi}): write it with its namespace
+(\code{base::is.numeric}, \code{base::pi}) to read the package object, or pass it as
+context. Parameters of an anonymous function and names the formula assigns
+itself are not dependencies.
+}
+
 \seealso{
 Other structure checks:
 \code{\link[=require_dim]{require_dim()}},

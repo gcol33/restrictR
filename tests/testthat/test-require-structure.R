@@ -252,3 +252,60 @@ test_that("require_dim accepts dims that are all NA", {
   expect_error(v(array(0, c(2, 2, 2))), "must have dim (any, any)", fixed = TRUE)
   expect_error(restrict("m") |> require_dim(c(TRUE, NA)), "`dims` must be")
 })
+
+
+test_that("count bounds reject a non-count `n` when the step is built", {
+  builders <- list(require_length, require_length_min, require_length_max,
+                   require_nrow_min, require_ncol_min)
+  for (build in builders) {
+    for (bad in list(2.5, -1, NA_real_, c(1, 2), "2", Inf, NULL)) {
+      expect_error(build(restrict("x"), bad),
+                   "`n` must be a single non-negative whole number",
+                   fixed = TRUE)
+    }
+    expect_s3_class(build(restrict("x"), 2), "restriction")
+    expect_s3_class(build(restrict("x"), 0L), "restriction")
+  }
+})
+
+test_that("a namespace-qualified object in a formula is not a dependency", {
+  v <- restrict("w") |>
+    require_length_matches(~ sum(sapply(d, base::is.numeric)))
+  expect_identical(steps(v)$deps[[1L]], "d")
+  expect_silent(v(1:2, d = data.frame(a = 1, b = 2, id = "x")))
+  expect_error(v(1:3, d = data.frame(a = 1, b = 2, id = "x")),
+               class = "restrictR_failure")
+
+  area <- restrict("r") |> require_length_matches(~ floor(base::pi))
+  expect_identical(steps(area)$deps[[1L]], character(0L))
+  expect_silent(area(1:3))
+})
+
+test_that("a missing dependency that names a package object says how to qualify it", {
+  v <- restrict("w") |> require_length_matches(~ sum(sapply(d, is.numeric)))
+  d <- data.frame(a = 1, b = 2, id = "x")
+  expect_error(v(1:2, d = d), "depends on: is.numeric", fixed = TRUE)
+  expect_error(v(1:2, d = d), "write `base::is.numeric` in the formula",
+               fixed = TRUE)
+  expect_silent(v(1:2, d = d, is.numeric = is.numeric))
+
+  plain <- restrict("w") |> require_length_matches(~ nrow(newdata))
+  err <- tryCatch(plain(1), error = conditionMessage)
+  expect_false(grepl("::", err, fixed = TRUE))
+
+  nested <- restrict("df") |> require_col("w", v)
+  expect_error(nested(data.frame(w = 1:2), d = d),
+               "write `base::is.numeric` in the formula", fixed = TRUE)
+})
+
+test_that("names a formula binds itself are not dependencies", {
+  v <- restrict("x") |>
+    require_length_matches(~ sum(vapply(parts, function(p) length(p), 1L)))
+  expect_identical(steps(v)$deps[[1L]], "parts")
+  expect_silent(v(1:3, parts = list(1:2, 3)))
+
+  local_bind <- restrict("x") |>
+    require_length_matches(~ { k <- nrow(ref); k + 1L })
+  expect_identical(steps(local_bind)$deps[[1L]], "ref")
+  expect_silent(local_bind(1:3, ref = data.frame(a = 1:2)))
+})

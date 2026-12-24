@@ -9,7 +9,7 @@ require_length(restriction, n)
 \arguments{
 \item{restriction}{a \code{restriction} object.}
 
-\item{n}{integer(1) required length.}
+\item{n}{required length: a single non-negative whole number.}
 }
 \value{
 The modified \code{restriction} object.

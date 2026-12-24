@@ -9,7 +9,7 @@ require_length_max(restriction, n)
 \arguments{
 \item{restriction}{a \code{restriction} object.}
 
-\item{n}{integer(1) maximum length.}
+\item{n}{maximum length: a single non-negative whole number.}
 }
 \value{
 The modified \code{restriction} object.

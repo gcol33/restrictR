@@ -153,3 +153,18 @@ test_that("require_disjoint with a long formula gives a single-line label", {
       a_third_rather_long_reference_name = 8),
     "must not share values with c(a_rather_long", fixed = TRUE)
 })
+
+
+test_that("NA in the reference of require_contains()/require_set_equal() is ignored", {
+  eq <- restrict("x") |> require_set_equal(c(1, NA))
+  expect_silent(eq(c(1, NA)))
+  expect_silent(eq(1))
+  expect_error(eq(c(1, 2, NA)), class = "restrictR_failure")
+  expect_error(eq(NA_real_), class = "restrictR_failure")
+
+  has <- restrict("x") |> require_contains(c("a", NA))
+  expect_silent(has(c("a", "b", NA)))
+  expect_silent(has(c("a", "b")))
+  expect_error(has(c("b", NA)), 'missing required value: "a"')
+  expect_false(grepl("NA", steps(has)$label))
+})

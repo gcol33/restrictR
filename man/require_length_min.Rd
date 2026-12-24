@@ -9,7 +9,7 @@ require_length_min(restriction, n)
 \arguments{
 \item{restriction}{a \code{restriction} object.}
 
-\item{n}{integer(1) minimum length.}
+\item{n}{minimum length: a single non-negative whole number.}
 }
 \value{
 The modified \code{restriction} object.

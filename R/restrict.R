@@ -65,7 +65,7 @@ restrict <- function(name) {
 
 #' Build a Validator Closure
 #'
-#' Creates a new closure capturing `name`, `steps`, and `all_deps` in its
+#' Creates a new closure capturing `name`, `steps`, `all_deps` and `dep_notes` in its
 #' environment. The closure is the validator function itself.
 #'
 #' @param name character(1) validator name.
@@ -81,6 +81,8 @@ make_validator <- function(name, steps) {
 
   # Precompute union of all deps for early context checking
   all_deps <- unique(unlist(lapply(steps, function(s) s$deps)))
+  dep_notes <- unlist(lapply(steps, function(s) s$dep_notes))
+  dep_notes <- dep_notes[!duplicated(names(dep_notes))]
   null_ok <- any(vapply(steps, function(s) isTRUE(s$null_ok), logical(1L)))
 
   validator <- function(value, ..., .ctx = NULL,
@@ -97,11 +99,18 @@ make_validator <- function(name, steps) {
     if (length(all_deps) > 0L) {
       missing_deps <- setdiff(all_deps, names(ctx))
       if (length(missing_deps) > 0L) {
+        qualified <- dep_notes[intersect(missing_deps, names(dep_notes))]
         stop(sprintf(
-          "`%s` depends on: %s. Pass %s when calling the validator.",
+          "`%s` depends on: %s. Pass %s when calling the validator.%s",
           name,
           paste(missing_deps, collapse = ", "),
-          paste(sprintf("%s = ...", missing_deps), collapse = ", ")
+          paste(sprintf("%s = ...", missing_deps), collapse = ", "),
+          if (length(qualified) > 0L) {
+            sprintf(" To read the package object instead, write %s in the formula.",
+                    paste(sprintf("`%s`", qualified), collapse = ", "))
+          } else {
+            ""
+          }
         ), call. = FALSE)
       }
     }
@@ -249,6 +258,42 @@ restriction_steps <- function(x) {
 #' @noRd
 restriction_deps <- function(x) {
   environment(x)$all_deps %||% character(0L)
+}
+
+
+#' Access the Qualified Spellings of a Validator's Dependencies
+#'
+#' @param x a `restriction` object.
+#'
+#' @return named character vector, see `formula_dep_notes()`.
+#'
+#' @noRd
+restriction_dep_notes <- function(x) {
+  environment(x)$dep_notes
+}
+
+
+#' Context Dependencies of Several Validators
+#'
+#' @param validators list of `restriction` objects.
+#'
+#' @return character vector of unique context names.
+#'
+#' @noRd
+union_deps <- function(validators) {
+  unique(unlist(lapply(unname(validators), restriction_deps)))
+}
+
+
+#' Qualified Dependency Spellings of Several Validators
+#'
+#' @param validators list of `restriction` objects.
+#'
+#' @return named character vector, see `formula_dep_notes()`.
+#'
+#' @noRd
+union_dep_notes <- function(validators) {
+  unlist(lapply(unname(validators), restriction_dep_notes))
 }
 
 

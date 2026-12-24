@@ -176,11 +176,82 @@ deparse_line <- function(expr) {
 }
 
 
+#' Name of the Function a Call Invokes
+#'
+#' @param x a call.
+#'
+#' @return character(1); `""` when the function is itself computed by a call.
+#'
+#' @noRd
+call_name <- function(x) {
+  fn <- x[[1L]]
+  if (is.symbol(fn)) as.character(fn) else ""
+}
+
+
+#' Names Bound Inside a Scope
+#'
+#' The targets of plain assignments (`y <- 1`, `y = 1`) and `for` loop
+#' variables in `x`. The body of a nested `function` is its own scope and is
+#' not searched.
+#'
+#' @param x a language object.
+#'
+#' @return character vector of names.
+#'
+#' @noRd
+scope_locals <- function(x) {
+  if (!is.call(x)) return(character(0L))
+  head <- call_name(x)
+  if (head == "function") return(character(0L))
+  target <- if (length(x) >= 2L) x[[2L]]
+  own <- if ((head %in% c("<-", "=") &&
+              (is.symbol(target) || is.character(target))) ||
+             (head == "for" && is.symbol(target))) {
+    as.character(target)
+  }
+  c(own, unlist(lapply(as.list(x), scope_locals)))
+}
+
+
+#' Free Variables of an Expression
+#'
+#' @param x a language object.
+#' @param bound names bound in the enclosing scopes.
+#'
+#' @return character vector of unique variable names, in order of appearance.
+#'
+#' @noRd
+free_vars <- function(x, bound) {
+  if (is.symbol(x)) {
+    nm <- as.character(x)
+    return(if (nzchar(nm) && !nm %in% bound) nm else character(0L))
+  }
+  if (!is.call(x)) return(character(0L))
+  head <- call_name(x)
+  if (head %in% c("::", ":::")) return(character(0L))
+  if (head == "function") {
+    params <- as.list(x[[2L]])
+    body <- x[[3L]]
+    inner <- c(bound, names(params), scope_locals(body))
+    return(unique(unlist(lapply(c(params, list(body)), free_vars,
+                                bound = inner))))
+  }
+  args <- as.list(x)[-1L]
+  if (head %in% c("$", "@") && length(args) == 2L) args <- args[1L]
+  unique(c(if (is.call(x[[1L]])) free_vars(x[[1L]], bound),
+           unlist(lapply(args, free_vars, bound = bound))))
+}
+
+
 #' Variables a Formula Reads
 #'
-#' Walks the parse tree and returns the symbols evaluated as variables.
-#' Function names are not variables, and neither is the member name after `$`
-#' or `@` (`ref$id` reads `ref`).
+#' Walks the parse tree and returns the free variables: the symbols evaluated
+#' as variables that the expression does not bind itself. Not variables are
+#' the name of a called function, the member name after `$` or `@` (`ref$id`
+#' reads `ref`), a namespace-qualified object (`stats::median`), the
+#' parameters of an anonymous function inside its body, and names the
+#' expression assigns before use (`y <- 1`, a `for` variable).
 #'
 #' @param x a language object (the formula body).
 #'
@@ -188,16 +259,7 @@ deparse_line <- function(expr) {
 #'
 #' @noRd
 formula_vars <- function(x) {
-  if (is.symbol(x)) return(Filter(nzchar, as.character(x)))
-  if (!is.call(x)) return(character(0L))
-  fn <- x[[1L]]
-  args <- as.list(x)[-1L]
-  if (is.symbol(fn) && as.character(fn) %in% c("$", "@") && length(args) == 2L) {
-    args <- args[1L]
-  }
-  vars <- c(if (is.call(fn)) formula_vars(fn),
-            unlist(lapply(args, formula_vars)))
-  unique(vars)
+  free_vars(x, scope_locals(x))
 }
 
 
@@ -211,6 +273,55 @@ formula_vars <- function(x) {
 #' @noRd
 formula_deps <- function(formula) {
   setdiff(formula_vars(formula[[2L]]), c(".value", ".name"))
+}
+
+
+#' Qualified Name of a Package Object
+#'
+#' Looks `nm` up from `env` the way evaluation would. When the first binding
+#' found belongs to a package, returns the `pkg::nm` spelling that reads it.
+#'
+#' @param nm character(1) object name.
+#' @param env environment the lookup starts from.
+#'
+#' @return character(1), or `NULL` when `nm` is unbound or bound outside a
+#'   package (for example in the global environment).
+#'
+#' @noRd
+qualified_name <- function(nm, env) {
+  while (!identical(env, emptyenv()) &&
+         !exists(nm, envir = env, inherits = FALSE)) {
+    env <- parent.env(env)
+  }
+  if (identical(env, emptyenv())) return(NULL)
+  pkg <- if (identical(env, baseenv()) || identical(env, .BaseNamespaceEnv)) {
+    "base"
+  } else if (isNamespace(env)) {
+    if (nm %in% getNamespaceExports(env)) unname(getNamespaceName(env))
+  } else if (startsWith(environmentName(env), "package:")) {
+    sub("^package:", "", environmentName(env))
+  }
+  if (is.null(pkg)) return(NULL)
+  deparse(call("::", as.name(pkg), as.name(nm)))
+}
+
+
+#' Qualified Spellings of a Formula's Dependencies
+#'
+#' A dependency whose name also resolves to a package object from the
+#' formula's environment (`is.numeric`, `pi`) can be written `pkg::name` to
+#' read that object instead of context. Used to explain a missing dependency.
+#'
+#' @param formula a one-sided formula.
+#'
+#' @return named character vector: dependency name to qualified spelling.
+#'
+#' @noRd
+formula_dep_notes <- function(formula) {
+  env <- environment(formula) %||% baseenv()
+  notes <- lapply(formula_deps(formula), qualified_name, env = env)
+  names(notes) <- formula_deps(formula)
+  unlist(notes)
 }
 
 
@@ -432,6 +543,44 @@ range_violations <- function(p, exclusive_lower, exclusive_upper) {
 }
 
 
+#' Require a Vector
+#'
+#' Shared guard for the steps that test a value element by element. Atomic
+#' vectors (factors, dates, matrices and arrays included), lists and `NULL`
+#' pass; a function, environment, symbol, call or formula fails with a
+#' precondition error instead of reaching `is.na()`, `duplicated()` or
+#' `match()`.
+#'
+#' @param value the value being validated.
+#' @param name the full path for error messages.
+#' @param what what is being checked, completing "to check ...".
+#' @param tabular logical; whether a data.frame counts as a vector.
+#'
+#' @noRd
+check_vector <- function(value, name, what, tabular = TRUE) {
+  ok <- is.null(value) || is.atomic(value) ||
+    (is.list(value) && (tabular || !is.data.frame(value)))
+  if (!ok) {
+    fail_precondition(name, sprintf("must be a vector to check %s, got %s",
+                                    what, class(value)[1L]))
+  }
+}
+
+
+#' Whether a Value Is a Single Count
+#'
+#' @param x the value to test.
+#' @param infinite_ok logical; whether `Inf` counts (an open upper bound).
+#'
+#' @return `TRUE` for a single non-NA, non-negative whole number.
+#'
+#' @noRd
+is_count <- function(x, infinite_ok = FALSE) {
+  is.numeric(x) && length(x) == 1L && !is.na(x) && x >= 0 &&
+    if (is.infinite(x)) infinite_ok else x == floor(x)
+}
+
+
 msg_no_na <- "must not contain NA"
 msg_finite <- "must be finite"
 
@@ -440,11 +589,15 @@ msg_finite <- "must be finite"
 #'
 #' Shared helper for NA checking across type and column validators.
 #'
+#' Atomic vectors, lists and data.frames are checked; any other input fails
+#' the `check_vector()` guard.
+#'
 #' @param x the vector to check.
 #' @param path the full path for error messages (e.g. `"x"` or `"newdata$x2"`).
 #'
 #' @noRd
 check_no_na <- function(x, path) {
+  check_vector(x, path, "for NA")
   na_pos <- which(is.na(x))
   if (length(na_pos) > 0L) {
     fail(path, msg_no_na, at = na_pos)
@@ -575,7 +728,8 @@ absolute_path <- function(p) {
 #' @param fn check `function(value, name, ctx)` that calls `fail()`.
 #' @param deps context names the step requires.
 #' @param fields step parameters, exposed by `steps()`.
-#' @param ... extra step attributes (`null_ok`, `collect`).
+#' @param ... extra step attributes (`null_ok`, `collect`, and `dep_notes`,
+#'   the `pkg::name` spellings from `formula_dep_notes()`).
 #'
 #' @noRd
 new_step <- function(label, fn, deps = character(0L), fields = NULL, ...) {

@@ -216,9 +216,15 @@ require_not_null <- function(restriction) {
 
 #' Require No NA Values
 #'
-#' Validates that the value contains no `NA` values. Works on any atomic type.
+#' Validates that the value contains no `NA` values.
 #'
 #' @param restriction a `restriction` object.
+#'
+#' @details Works on atomic vectors of any type (factors, dates and matrices
+#'   included), on lists, where an element that is a single `NA` counts, and
+#'   on data.frames. Input that has no elements to test (a function, an
+#'   environment, a formula or another language object) fails with a type
+#'   error.
 #'
 #' @return The modified `restriction` object.
 #'
@@ -267,13 +273,18 @@ require_finite <- function(restriction) {
 #' line and `guard(value, name)` for the type guard.
 #'
 #' @param restriction a `restriction` object.
-#' @param n the bound.
-#' @param lbl step label, also the failure message.
+#' @param n the bound, a single non-negative whole number.
+#' @param label `function(n)` returning the step label, also the failure
+#'   message.
 #' @param violated `function(k)` returning `TRUE` when the count `k` fails.
 #' @param extent list with `count`, `describe`, `guard`.
 #'
 #' @noRd
-count_bound_step <- function(restriction, n, lbl, violated, extent) {
+count_bound_step <- function(restriction, n, label, violated, extent) {
+  if (!is_count(n)) {
+    stop("`n` must be a single non-negative whole number", call. = FALSE)
+  }
+  lbl <- label(n)
   add_step(restriction, new_step(
     lbl,
     fields = list(n = n),
@@ -303,6 +314,7 @@ count_matches_step <- function(restriction, formula, example, noun, extent) {
   add_step(restriction, new_step(
     lbl,
     deps = formula_deps(formula),
+    dep_notes = formula_dep_notes(formula),
     fields = list(formula = formula),
     fn = function(value, name, ctx) {
       extent$guard(value, name)
@@ -354,7 +366,7 @@ table_extent <- function(axis) {
 #' @family structure checks
 #' @export
 require_scalar <- function(restriction) {
-  count_bound_step(restriction, 1L, "must be scalar",
+  count_bound_step(restriction, 1L, function(n) "must be scalar",
                    function(k) k != 1L, length_extent)
 }
 
@@ -392,14 +404,15 @@ require_named <- function(restriction) {
 #' Validates that the value has exact length `n`.
 #'
 #' @param restriction a `restriction` object.
-#' @param n integer(1) required length.
+#' @param n required length: a single non-negative whole number.
 #'
 #' @return The modified `restriction` object.
 #'
 #' @family structure checks
 #' @export
 require_length <- function(restriction, n) {
-  count_bound_step(restriction, n, sprintf("must have length %d", n),
+  count_bound_step(restriction, n,
+                   function(n) sprintf("must have length %d", n),
                    function(k) k != n, length_extent)
 }
 
@@ -409,14 +422,15 @@ require_length <- function(restriction, n) {
 #' Validates that the value has at least length `n`.
 #'
 #' @param restriction a `restriction` object.
-#' @param n integer(1) minimum length.
+#' @param n minimum length: a single non-negative whole number.
 #'
 #' @return The modified `restriction` object.
 #'
 #' @family structure checks
 #' @export
 require_length_min <- function(restriction, n) {
-  count_bound_step(restriction, n, sprintf("must have length >= %d", n),
+  count_bound_step(restriction, n,
+                   function(n) sprintf("must have length >= %d", n),
                    function(k) k < n, length_extent)
 }
 
@@ -426,14 +440,15 @@ require_length_min <- function(restriction, n) {
 #' Validates that the value has at most length `n`.
 #'
 #' @param restriction a `restriction` object.
-#' @param n integer(1) maximum length.
+#' @param n maximum length: a single non-negative whole number.
 #'
 #' @return The modified `restriction` object.
 #'
 #' @family structure checks
 #' @export
 require_length_max <- function(restriction, n) {
-  count_bound_step(restriction, n, sprintf("must have length <= %d", n),
+  count_bound_step(restriction, n,
+                   function(n) sprintf("must have length <= %d", n),
                    function(k) k > n, length_extent)
 }
 
@@ -447,7 +462,23 @@ require_length_max <- function(restriction, n) {
 #' @param restriction a `restriction` object.
 #' @param formula a one-sided formula (e.g. `~ nrow(newdata)`).
 #'
+#' @section Formula variables:
+#' Every variable the formula reads is a context dependency that must be
+#' passed by name when the validator is called. The name of a called function
+#' (`nrow` in `~ nrow(newdata)`) is not a variable and is looked up from where
+#' the formula was written. An object used as a value is a variable, also
+#' when a function or constant of that name exists (`is.numeric` in
+#' `~ sum(sapply(newdata, is.numeric))`, `pi`): write it with its namespace
+#' (`base::is.numeric`, `base::pi`) to read the package object, or pass it as
+#' context. Parameters of an anonymous function and names the formula assigns
+#' itself are not dependencies.
+#'
 #' @return The modified `restriction` object.
+#'
+#' @examples
+#' n_numeric <- restrict("weights") |>
+#'   require_length_matches(~ sum(sapply(newdata, base::is.numeric)))
+#' n_numeric(c(0.4, 0.6), newdata = data.frame(a = 1, b = 2, id = "x"))
 #'
 #' @family structure checks
 #' @export
@@ -464,7 +495,7 @@ require_length_matches <- function(restriction, formula) {
 #' Validates that a data.frame or matrix has at least `n` rows.
 #'
 #' @param restriction a `restriction` object.
-#' @param n integer(1) minimum row count.
+#' @param n minimum row count: a single non-negative whole number.
 #'
 #' @return The modified `restriction` object.
 #'
@@ -473,7 +504,8 @@ require_length_matches <- function(restriction, formula) {
 require_nrow_min <- function(restriction, n) {
   ext <- table_extent(1L)
   count_bound_step(restriction, n,
-                   sprintf("must have at least %s", count_noun(n, ext$unit)),
+                   function(n) sprintf("must have at least %s",
+                                       count_noun(n, ext$unit)),
                    function(k) k < n, ext)
 }
 
@@ -486,6 +518,8 @@ require_nrow_min <- function(restriction, n) {
 #'
 #' @param restriction a `restriction` object.
 #' @param formula a one-sided formula (e.g. `~ nrow(reference)`).
+#'
+#' @inheritSection require_length_matches Formula variables
 #'
 #' @return The modified `restriction` object.
 #'
@@ -502,7 +536,7 @@ require_nrow_matches <- function(restriction, formula) {
 #' Validates that a data.frame or matrix has at least `n` columns.
 #'
 #' @param restriction a `restriction` object.
-#' @param n integer(1) minimum column count.
+#' @param n minimum column count: a single non-negative whole number.
 #'
 #' @return The modified `restriction` object.
 #'
@@ -511,7 +545,8 @@ require_nrow_matches <- function(restriction, formula) {
 require_ncol_min <- function(restriction, n) {
   ext <- table_extent(2L)
   count_bound_step(restriction, n,
-                   sprintf("must have at least %s", count_noun(n, ext$unit)),
+                   function(n) sprintf("must have at least %s",
+                                       count_noun(n, ext$unit)),
                    function(k) k < n, ext)
 }
 
@@ -524,6 +559,8 @@ require_ncol_min <- function(restriction, n) {
 #'
 #' @param restriction a `restriction` object.
 #' @param formula a one-sided formula (e.g. `~ ncol(reference)`).
+#'
+#' @inheritSection require_length_matches Formula variables
 #'
 #' @return The modified `restriction` object.
 #'
@@ -655,6 +692,11 @@ require_sorted <- function(restriction, decreasing = FALSE, strict = FALSE) {
 #'
 #' @param restriction a `restriction` object.
 #'
+#' @details Works on atomic vectors and lists. A data.frame is checked row by
+#'   row and `At:` gives the duplicated rows. Input that has no elements to
+#'   compare (a function, an environment, a formula or another language
+#'   object) fails with a type error.
+#'
 #' @return The modified `restriction` object.
 #'
 #' @family value checks
@@ -664,11 +706,15 @@ require_unique <- function(restriction) {
   add_step(restriction, new_step(
     lbl,
     fn = function(value, name, ctx) {
+      check_vector(value, name, "uniqueness")
       dupes <- which(duplicated(value))
       if (length(dupes) > 0L) {
-        fail(name, lbl,
-             found = paste0(deparse(unique(value[dupes])), collapse = ", "),
-             at = dupes)
+        found <- if (is.data.frame(value)) {
+          count_noun(length(dupes), "duplicated row")
+        } else {
+          paste0(deparse(unique(value[dupes])), collapse = ", ")
+        }
+        fail(name, lbl, found = found, at = dupes)
       }
     }
   ))
@@ -813,6 +859,8 @@ require_negative <- function(restriction, strict = FALSE) {
 #' @param values vector of allowed values.
 #'
 #' @details `NA` elements are skipped; chain [require_no_na()] to reject them.
+#'   The value must be an atomic vector or a list; a data.frame, function,
+#'   environment or language object fails with a type error.
 #'   Use [require_contains()] for the reverse direction (the value must hold
 #'   all of `values`) and [require_set_equal()] for both.
 #'
@@ -826,6 +874,7 @@ require_one_of <- function(restriction, values) {
     lbl,
     fields = list(values = values),
     fn = function(value, name, ctx) {
+      check_vector(value, name, "allowed values", tabular = FALSE)
       bad <- which(!(value %in% values) & !is.na(value))
       if (length(bad) > 0L) {
         fail_values(name, lbl, value, bad, found = quoted(unique(value[bad])))

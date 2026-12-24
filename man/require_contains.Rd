@@ -19,8 +19,10 @@ Validates that the value contains every element of \code{values}. Extra
 elements are allowed.
 }
 \details{
-\code{NA} elements of the validated value are ignored. A factor is
-compared by its labels. For the opposite direction (every element must be
+\code{NA} is ignored on both sides: \code{NA} elements of the validated
+value and of \code{values} take no part in the comparison; chain
+\code{\link[=require_no_na]{require_no_na()}} to reject missing values. A factor is compared by its
+labels. For the opposite direction (every element must be
 one of \code{values}) use \code{\link[=require_one_of]{require_one_of()}}.
 }
 \seealso{

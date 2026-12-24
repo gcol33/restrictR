@@ -16,6 +16,12 @@ The modified \code{restriction} object.
 Validates that the value contains no duplicates. Reports the positions
 of duplicated elements.
 }
+\details{
+Works on atomic vectors and lists. A data.frame is checked row by
+row and \verb{At:} gives the duplicated rows. Input that has no elements to
+compare (a function, an environment, a formula or another language
+object) fails with a type error.
+}
 \seealso{
 Other value checks:
 \code{\link[=require_between]{require_between()}},

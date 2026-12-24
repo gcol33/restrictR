@@ -14,14 +14,15 @@
 #' inner failure is reported individually through the step's `collect` hook.
 #'
 #' @param label step label.
-#' @param deps context names required by the inner validators.
+#' @param validators list of the inner validators; their context
+#'   dependencies become the step's.
 #' @param fields step parameters for introspection.
 #' @param targets function `(value, name, ctx)` returning the parts to check.
 #'
 #' @return A step list for `add_step()`.
 #'
 #' @noRd
-scoped_step <- function(label, deps, fields, targets) {
+scoped_step <- function(label, validators, fields, targets) {
   run <- function(value, name, ctx, on_fail) {
     failures <- list()
     for (t in targets(value, name, ctx)) {
@@ -38,7 +39,8 @@ scoped_step <- function(label, deps, fields, targets) {
     failures
   }
   new_step(
-    label, deps = deps, fields = fields,
+    label, deps = union_deps(validators),
+    dep_notes = union_dep_notes(validators), fields = fields,
     fn = function(value, name, ctx) {
       run(value, name, ctx, "first")
       invisible(NULL)
@@ -149,7 +151,7 @@ require_col <- function(restriction, col, validator) {
   check_restriction(validator)
   add_step(restriction, scoped_step(
     label = sprintf("$%s: %s", col, inner_label(validator)),
-    deps = restriction_deps(validator),
+    validators = list(validator),
     fields = list(col = col, validator = validator),
     targets = function(value, name, ctx) {
       check_df(value, name, sprintf('column "%s"', col))
@@ -190,7 +192,7 @@ require_each <- function(restriction, validator) {
   check_restriction(validator)
   add_step(restriction, scoped_step(
     label = sprintf("each element: %s", inner_label(validator)),
-    deps = restriction_deps(validator),
+    validators = list(validator),
     fields = list(validator = validator),
     targets = function(value, name, ctx) {
       check_list(value, name, "each element")
@@ -249,7 +251,7 @@ require_fields <- function(restriction, ..., .required = TRUE) {
 
   add_step(restriction, scoped_step(
     label = paste(labels, collapse = "; "),
-    deps = unique(unlist(lapply(specs, restriction_deps))),
+    validators = specs,
     fields = list(fields = specs, required = .required),
     targets = function(value, name, ctx) {
       check_list(value, name, "fields")
@@ -409,7 +411,8 @@ require_any <- function(restriction, ..., .label = NULL) {
 
   add_step(restriction, new_step(
     lbl,
-    deps = unique(unlist(lapply(alts, restriction_deps))),
+    deps = union_deps(alts),
+    dep_notes = union_dep_notes(alts),
     fields = list(alternatives = alts),
     fn = function(value, name, ctx) {
       lines <- character(0L)

@@ -20,6 +20,8 @@ a vector this is the subset test: every element must be one of \code{values}.
 }
 \details{
 \code{NA} elements are skipped; chain \code{\link[=require_no_na]{require_no_na()}} to reject them.
+The value must be an atomic vector or a list; a data.frame, function,
+environment or language object fails with a type error.
 Use \code{\link[=require_contains]{require_contains()}} for the reverse direction (the value must hold
 all of \code{values}) and \code{\link[=require_set_equal]{require_set_equal()}} for both.
 }

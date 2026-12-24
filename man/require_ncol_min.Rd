@@ -9,7 +9,7 @@ require_ncol_min(restriction, n)
 \arguments{
 \item{restriction}{a \code{restriction} object.}
 
-\item{n}{integer(1) minimum column count.}
+\item{n}{minimum column count: a single non-negative whole number.}
 }
 \value{
 The modified \code{restriction} object.

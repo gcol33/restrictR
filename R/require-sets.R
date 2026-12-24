@@ -234,8 +234,10 @@ require_unique_names <- function(restriction) {
 #' @param restriction a `restriction` object.
 #' @param values vector of values that must be present.
 #'
-#' @details `NA` elements of the validated value are ignored. A factor is
-#'   compared by its labels. For the opposite direction (every element must be
+#' @details `NA` is ignored on both sides: `NA` elements of the validated
+#'   value and of `values` take no part in the comparison; chain
+#'   [require_no_na()] to reject missing values. A factor is compared by its
+#'   labels. For the opposite direction (every element must be
 #'   one of `values`) use [require_one_of()].
 #'
 #' @return The modified `restriction` object.
@@ -243,7 +245,7 @@ require_unique_names <- function(restriction) {
 #' @family value checks
 #' @export
 require_contains <- function(restriction, values) {
-  set_step(restriction, as.vector(values), "superset", "values",
+  set_step(restriction, distinct_values(values), "superset", "values",
            have = distinct_values, guard = check_atomic)
 }
 
@@ -254,13 +256,14 @@ require_contains <- function(restriction, values) {
 #' Order and duplicates are ignored.
 #'
 #' @inheritParams require_contains
+#' @inherit require_contains details
 #'
 #' @return The modified `restriction` object.
 #'
 #' @family value checks
 #' @export
 require_set_equal <- function(restriction, values) {
-  set_step(restriction, as.vector(values), "equal", "values",
+  set_step(restriction, distinct_values(values), "equal", "values",
            have = distinct_values, guard = check_atomic)
 }
 
@@ -276,6 +279,8 @@ require_set_equal <- function(restriction, values) {
 #' @param formula a one-sided formula (e.g. `~ test_ids`).
 #'
 #' @details `NA` elements are ignored. A factor is compared by its labels.
+#'
+#' @inheritSection require_length_matches Formula variables
 #'
 #' @return The modified `restriction` object.
 #'
@@ -294,6 +299,7 @@ require_disjoint <- function(restriction, formula) {
   add_step(restriction, new_step(
     lbl,
     deps = formula_deps(formula),
+    dep_notes = formula_dep_notes(formula),
     fields = list(formula = formula),
     fn = function(value, name, ctx) {
       check_atomic(value, name)

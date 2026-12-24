@@ -9,7 +9,7 @@ require_nrow_min(restriction, n)
 \arguments{
 \item{restriction}{a \code{restriction} object.}
 
-\item{n}{integer(1) minimum row count.}
+\item{n}{minimum row count: a single non-negative whole number.}
 }
 \value{
 The modified \code{restriction} object.

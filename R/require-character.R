@@ -109,11 +109,8 @@ require_pattern <- function(restriction, regex, fixed = FALSE,
 #' @family character checks
 #' @export
 require_nchar <- function(restriction, min = 0, max = Inf) {
-  count <- function(x) {
-    is.numeric(x) && length(x) == 1L && !is.na(x) && x >= 0 &&
-      (is.infinite(x) || x == floor(x))
-  }
-  if (!count(min) || !count(max) || min > max) {
+  if (!is_count(min, infinite_ok = TRUE) || !is_count(max, infinite_ok = TRUE) ||
+      min > max) {
     stop("`min` and `max` must be single whole numbers with 0 <= min <= max",
          call. = FALSE)
   }
