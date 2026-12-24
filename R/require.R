@@ -693,8 +693,8 @@ require_sorted <- function(restriction, decreasing = FALSE, strict = FALSE) {
 #'
 #' @param restriction a `restriction` object.
 #'
-#' @details Works on atomic vectors and lists. A data.frame is checked row by
-#'   row and `At:` gives the duplicated rows. Input that has no elements to
+#' @details Works on atomic vectors and lists. A data.frame or matrix is
+#'   checked row by row and `At:` gives the duplicated rows. Input that has no elements to
 #'   compare (a function, an environment, a formula or another language
 #'   object) fails with a type error.
 #'
@@ -707,10 +707,10 @@ require_unique <- function(restriction) {
   add_step(restriction, new_step(
     lbl,
     fn = function(value, name, ctx) {
-      check_vector(value, name, "uniqueness")
+      check_vector(value, name, "uniqueness", duplicated)
       dupes <- which(duplicated(value))
       if (length(dupes) > 0L) {
-        found <- if (is.data.frame(value)) {
+        found <- if (length(dim(value)) >= 2L) {
           count_noun(length(dupes), "duplicated row")
         } else {
           paste0(deparse(unique(value[dupes])), collapse = ", ")
@@ -875,8 +875,9 @@ require_one_of <- function(restriction, values) {
     lbl,
     fields = list(values = values),
     fn = function(value, name, ctx) {
-      check_vector(value, name, "allowed values", tabular = FALSE)
-      bad <- which(!(value %in% values) & !is.na(value))
+      outside <- function(x) !(x %in% values) & !is.na(x)
+      check_vector(value, name, "allowed values", outside, tabular = FALSE)
+      bad <- which(outside(value))
       if (length(bad) > 0L) {
         fail_values(name, lbl, value, bad, found = quoted(unique(value[bad])))
       }

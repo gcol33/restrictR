@@ -3,7 +3,7 @@
 * `require_unique()`, `require_one_of()` and `require_no_na()` fail with a
   validation error on a function, environment, formula or other language
   object. Lists are still accepted. `require_unique()` checks a data.frame row
-  by row; `require_one_of()` rejects one with a type error.
+  by row and reports duplicated matrix rows as rows; `require_one_of()` rejects one with a type error.
 * `require_finite()` fails with a validation error on a list, data.frame or
   function.
 * `require_contains()` and `require_set_equal()` ignore `NA` in `values`, as

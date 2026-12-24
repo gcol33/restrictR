@@ -594,19 +594,29 @@ range_violations <- function(p, exclusive_lower, exclusive_upper) {
 #'
 #' Shared guard for the steps that test a value element by element. Atomic
 #' vectors (factors, dates, matrices and arrays included), lists and `NULL`
-#' pass; a function, environment, symbol, call or formula fails with a
-#' precondition error instead of reaching `is.na()`, `duplicated()` or
-#' `match()`.
+#' pass. An expression vector or S4 object passes when `test` works on it, as
+#' for an S4 class with its own `is.na()` or `duplicated()` method. Anything
+#' else (a function, environment, symbol, call or formula) fails with a
+#' precondition error instead of reaching `test`.
 #'
 #' @param value the value being validated.
 #' @param name the full path for error messages.
 #' @param what what is being checked, completing "to check ...".
+#' @param test `function(value)`, the element-wise test the step applies.
 #' @param tabular logical; whether a data.frame counts as a vector.
 #'
 #' @noRd
-check_vector <- function(value, name, what, tabular = TRUE) {
-  ok <- is.null(value) || is.atomic(value) ||
-    (is.list(value) && (tabular || !is.data.frame(value)))
+check_vector <- function(value, name, what, test, tabular = TRUE) {
+  ok <- if (is.data.frame(value)) {
+    tabular
+  } else if (is.null(value) || is.atomic(value) || is.list(value)) {
+    TRUE
+  } else if (isS4(value) || is.expression(value)) {
+    tryCatch(is.logical(test(value)), error = function(e) FALSE,
+             warning = function(w) FALSE)
+  } else {
+    FALSE
+  }
   if (!ok) {
     fail_precondition(name, sprintf("must be a vector to check %s, got %s",
                                     what, class(value)[1L]))
@@ -636,15 +646,14 @@ msg_finite <- "must be finite"
 #'
 #' Shared helper for NA checking across type and column validators.
 #'
-#' Atomic vectors, lists and data.frames are checked; any other input fails
-#' the `check_vector()` guard.
+#' Input that `check_vector()` does not accept fails its guard.
 #'
 #' @param x the vector to check.
 #' @param path the full path for error messages (e.g. `"x"` or `"newdata$x2"`).
 #'
 #' @noRd
 check_no_na <- function(x, path) {
-  check_vector(x, path, "for NA")
+  check_vector(x, path, "for NA", is.na)
   na_pos <- which(is.na(x))
   if (length(na_pos) > 0L) {
     fail(path, msg_no_na, at = na_pos)

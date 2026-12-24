@@ -347,3 +347,36 @@ test_that("require_no_na() fails on input without elements instead of passing", 
   expect_error(v(data.frame(a = c(1, NA))), "must not contain NA")
   expect_silent(v(NULL))
 })
+
+test_that("vector steps accept an S4 class that has the methods they use", {
+  setClass("restrictR_ids", representation(v = "numeric"),
+           where = environment())
+  on.exit(removeClass("restrictR_ids", where = environment()), add = TRUE)
+  ids <- function(v) new("restrictR_ids", v = v)
+  no_na <- restrict("x") |> require_no_na()
+  uniq <- restrict("x") |> require_unique()
+
+  expect_no_warning(expect_error(no_na(ids(1)), class = "restrictR_failure"))
+  expect_error(uniq(ids(1)), "must be a vector to check uniqueness")
+
+  registerS3method("is.na", "restrictR_ids", function(x) is.na(x@v),
+                   envir = baseenv())
+  registerS3method("duplicated", "restrictR_ids",
+                   function(x, ...) duplicated(x@v), envir = baseenv())
+  expect_silent(no_na(ids(1:2)))
+  expect_error(no_na(ids(c(1, NA))), "must not contain NA")
+  expect_silent(uniq(ids(1:2)))
+})
+
+test_that("require_unique() compares the elements of an expression vector", {
+  v <- restrict("x") |> require_unique()
+  expect_silent(v(expression(a, b)))
+  expect_error(v(expression(a, a)), "must contain unique values")
+})
+
+test_that("require_unique() reports duplicated matrix rows", {
+  v <- restrict("x") |> require_unique()
+  expect_silent(v(matrix(c(1, 2, 1, 3), 2)))
+  expect_error(v(matrix(c(5, 1, 1, 6, 2, 2), 3)),
+               "Found: 1 duplicated row\n  At: 3", fixed = TRUE)
+})
