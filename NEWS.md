@@ -14,8 +14,8 @@
 * `require_dim()` accepts dimensions that are all `NA`.
 * Formula steps accept namespace-qualified objects:
   `~ sum(sapply(newdata, base::is.numeric))` depends on `newdata` only.
-  Parameters of an anonymous function and names the formula assigns are no
-  longer context dependencies. The error for a missing dependency gives the
+  Parameters of an anonymous function and names the formula assigns before
+  reading them are no longer context dependencies. The error for a missing dependency gives the
   qualified spelling when a package object of that name exists.
 * `require_length_matches()`, `require_nrow_matches()` and
   `require_ncol_matches()` fail with a validation error when the formula gives

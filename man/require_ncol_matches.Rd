@@ -28,8 +28,9 @@ the formula was written. An object used as a value is a variable, also
 when a function or constant of that name exists (\code{is.numeric} in
 \code{~ sum(sapply(newdata, is.numeric))}, \code{pi}): write it with its namespace
 (\code{base::is.numeric}, \code{base::pi}) to read the package object, or pass it as
-context. Parameters of an anonymous function and names the formula assigns
-itself are not dependencies.
+context. Parameters of an anonymous function are not dependencies, and
+neither is a name the formula assigns before reading it. A name that is
+read first, or assigned only under a condition, is one.
 }
 
 \seealso{

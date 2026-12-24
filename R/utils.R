@@ -135,7 +135,7 @@ eval_formula <- function(formula, value, name, ctx) {
   env_data <- c(ctx, list(.value = value, .name = name))
   # Parent is the formula's own environment so functions (median, sd, package
   # exports) resolve from where the formula was written. Data names are not
-  # silently picked up from it: every variable in the formula is a declared
+  # silently picked up from it: every free variable of the formula is a declared
   # dep, enforced present in `ctx` (the child env) before this runs, so the
   # explicit binding always shadows the parent.
   env <- list2env(env_data, parent = environment(formula) %||% baseenv())
@@ -189,58 +189,99 @@ call_name <- function(x) {
 }
 
 
-#' Names Bound Inside a Scope
+#' Calls Whose Assignments Stay Inside Them
 #'
-#' The targets of plain assignments (`y <- 1`, `y = 1`) and `for` loop
-#' variables in `x`. The body of a nested `function` is its own scope and is
-#' not searched.
-#'
-#' @param x a language object.
-#'
-#' @return character vector of names.
+#' A name assigned inside one of these calls is not bound after it: the code
+#' runs in another environment, is not evaluated, or may be left early.
 #'
 #' @noRd
-scope_locals <- function(x) {
-  if (!is.call(x)) return(character(0L))
-  head <- call_name(x)
-  if (head == "function") return(character(0L))
-  target <- if (length(x) >= 2L) x[[2L]]
-  own <- if ((head %in% c("<-", "=") &&
-              (is.symbol(target) || is.character(target))) ||
-             (head == "for" && is.symbol(target))) {
-    as.character(target)
+enclosed_calls <- c("local", "with", "within", "evalq", "quote", "bquote",
+                    "substitute", "expression", "~", "repeat")
+
+
+#' Free Variables of Expressions Evaluated in Order
+#'
+#' @param xs list of language objects.
+#' @param bound names already bound.
+#'
+#' @return see `scan_vars()`.
+#'
+#' @noRd
+scan_sequence <- function(xs, bound) {
+  free <- character(0L)
+  for (i in seq_along(xs)) {
+    part <- scan_vars(xs[[i]], bound)
+    free <- c(free, part$free)
+    bound <- part$bound
   }
-  c(own, unlist(lapply(as.list(x), scope_locals)))
+  list(free = free, bound = bound)
 }
 
 
 #' Free Variables of an Expression
 #'
-#' @param x a language object.
-#' @param bound names bound in the enclosing scopes.
+#' Walks `x` in evaluation order. A name counts as bound from the point where
+#' it is certain to have been assigned: after a plain assignment (`y <- 1`,
+#' `y = 1`) or a `for` loop over it, and after an `if` when both branches
+#' assign it. Assignments in a loop body, in the right side of `&&` / `||`, in
+#' a `switch()` branch or in one of `enclosed_calls` bind only inside.
 #'
-#' @return character vector of unique variable names, in order of appearance.
+#' @param x a language object.
+#' @param bound names already bound.
+#'
+#' @return list with `free`, the names read while unbound, and `bound`, the
+#'   names bound after `x` was evaluated.
 #'
 #' @noRd
-free_vars <- function(x, bound) {
+scan_vars <- function(x, bound) {
   if (is.symbol(x)) {
     nm <- as.character(x)
-    return(if (nzchar(nm) && !nm %in% bound) nm else character(0L))
+    read <- nzchar(nm) && !nm %in% bound
+    return(list(free = if (read) nm else character(0L), bound = bound))
   }
-  if (!is.call(x)) return(character(0L))
+  if (!is.call(x)) return(list(free = character(0L), bound = bound))
+
   head <- call_name(x)
-  if (head %in% c("::", ":::")) return(character(0L))
-  if (head == "function") {
-    params <- as.list(x[[2L]])
-    body <- x[[3L]]
-    inner <- c(bound, names(params), scope_locals(body))
-    return(unique(unlist(lapply(c(params, list(body)), free_vars,
-                                bound = inner))))
-  }
   args <- as.list(x)[-1L]
+
+  if (head %in% c("::", ":::")) {
+    return(list(free = character(0L), bound = bound))
+  }
+  if (head == "function") {
+    params <- as.list(args[[1L]])
+    body <- scan_vars(args[[2L]], c(bound, names(params)))
+    defaults <- scan_sequence(params, body$bound)
+    return(list(free = c(defaults$free, body$free), bound = bound))
+  }
+  if (head %in% c("<-", "=") && length(args) == 2L) {
+    if (is.symbol(args[[1L]]) || is.character(args[[1L]])) {
+      value <- scan_vars(args[[2L]], bound)
+      return(list(free = value$free,
+                  bound = c(value$bound, as.character(args[[1L]]))))
+    }
+    return(scan_sequence(rev(args), bound))
+  }
+  if (head == "for") {
+    over <- scan_vars(args[[2L]], bound)
+    inside <- c(over$bound, as.character(args[[1L]]))
+    body <- scan_vars(args[[3L]], inside)
+    return(list(free = c(over$free, body$free), bound = inside))
+  }
+  if (head %in% c("if", "while", "&&", "||", "switch") && length(args) > 0L) {
+    first <- scan_vars(args[[1L]], bound)
+    rest <- lapply(args[-1L], scan_vars, bound = first$bound)
+    both <- head == "if" && length(rest) == 2L
+    return(list(
+      free = c(first$free, unlist(lapply(rest, function(r) r$free))),
+      bound = if (both) intersect(rest[[1L]]$bound, rest[[2L]]$bound) else
+        first$bound
+    ))
+  }
+
   if (head %in% c("$", "@") && length(args) == 2L) args <- args[1L]
-  unique(c(if (is.call(x[[1L]])) free_vars(x[[1L]], bound),
-           unlist(lapply(args, free_vars, bound = bound))))
+  out <- scan_sequence(c(if (is.call(x[[1L]])) list(x[[1L]]), args), bound)
+  if (head %in% enclosed_calls) out$bound <- bound
+  out
 }
 
 
@@ -251,7 +292,7 @@ free_vars <- function(x, bound) {
 #' the name of a called function, the member name after `$` or `@` (`ref$id`
 #' reads `ref`), a namespace-qualified object (`stats::median`), the
 #' parameters of an anonymous function inside its body, and names the
-#' expression assigns before use (`y <- 1`, a `for` variable).
+#' expression assigns before it reads them (`y <- 1`, a `for` variable).
 #'
 #' @param x a language object (the formula body).
 #'
@@ -259,7 +300,7 @@ free_vars <- function(x, bound) {
 #'
 #' @noRd
 formula_vars <- function(x) {
-  free_vars(x, scope_locals(x))
+  unique(scan_vars(x, character(0L))$free)
 }
 
 
@@ -280,6 +321,8 @@ formula_deps <- function(formula) {
 #'
 #' Looks `nm` up from `env` the way evaluation would. When the first binding
 #' found belongs to a package, returns the `pkg::nm` spelling that reads it.
+#' A function imported by a package is spelled with the namespace that defines
+#' it.
 #'
 #' @param nm character(1) object name.
 #' @param env environment the lookup starts from.
@@ -294,6 +337,10 @@ qualified_name <- function(nm, env) {
     env <- parent.env(env)
   }
   if (identical(env, emptyenv())) return(NULL)
+  if (startsWith(environmentName(env), "imports:")) {
+    home <- environment(get(nm, envir = env, inherits = FALSE))
+    if (!is.null(home)) env <- topenv(home)
+  }
   pkg <- if (identical(env, baseenv()) || identical(env, .BaseNamespaceEnv)) {
     "base"
   } else if (isNamespace(env)) {

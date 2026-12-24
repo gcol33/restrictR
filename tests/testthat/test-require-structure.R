@@ -309,3 +309,33 @@ test_that("names a formula binds itself are not dependencies", {
   expect_identical(steps(local_bind)$deps[[1L]], "ref")
   expect_silent(local_bind(1:3, ref = data.frame(a = 1:2)))
 })
+
+test_that("a name read before the formula has certainly assigned it is a dependency", {
+  deps <- function(f) formula_deps(f)
+  expect_equal(deps(~ { ref <- ref[-1]; length(ref) }), "ref")
+  expect_equal(deps(~ length(ref) + (ref <- 0)), "ref")
+  expect_equal(deps(~ { if (flag) ref <- 1; length(ref) }), c("flag", "ref"))
+  expect_equal(deps(~ { if (flag) k <- 1 else k <- 2; k }), "flag")
+  expect_equal(deps(~ { for (i in ids) k <- i; k + i }), c("ids", "k"))
+  expect_equal(deps(~ { while (flag) k <- 1; k }), c("flag", "k"))
+  expect_equal(deps(~ { flag && (k <- 1); k }), c("flag", "k"))
+  expect_equal(deps(~ { switch(type, a = k <- 1); k }), c("type", "k"))
+  expect_equal(deps(~ { local({ k <- 1; k }); k }), "k")
+  expect_equal(deps(~ { ref$a <- 1; length(ref) }), "ref")
+  expect_equal(deps(~ sapply(d, function(p, q = k) { k <- p; q })), "d")
+  expect_equal(deps(~ { f <- function(p) { k <- p; k }; f(1) + k }), "k")
+
+  ref <- 1:9
+  v <- restrict("x") |>
+    require_length_matches(~ { ref <- ref[-1]; length(ref) })
+  expect_error(v(1:8), "depends on: ref")
+  expect_silent(v(1:2, ref = 1:3))
+})
+
+test_that("the qualified spelling is found for a function imported by a package", {
+  imports <- new.env(parent = baseenv())
+  attr(imports, "name") <- "imports:somepkg"
+  imports$median <- stats::median
+  expect_identical(qualified_name("median", new.env(parent = imports)),
+                   "stats::median")
+})
