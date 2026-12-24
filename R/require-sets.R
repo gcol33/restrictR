@@ -288,7 +288,7 @@ require_set_equal <- function(restriction, values) {
 #' @export
 require_disjoint <- function(restriction, formula) {
   check_one_sided(formula, "~ test_ids")
-  expr_text <- deparse(formula[[2L]])
+  expr_text <- deparse_line(formula[[2L]])
   lbl <- sprintf("must not share values with %s", expr_text)
 
   add_step(restriction, new_step(

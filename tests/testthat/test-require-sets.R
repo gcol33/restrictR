@@ -139,3 +139,17 @@ test_that("require_disjoint() handles factors, expressions and bad context", {
   expect_error(w(list(1), ref = data.frame(id = 1)),
                "must be an atomic vector, got list")
 })
+
+
+test_that("require_disjoint with a long formula gives a single-line label", {
+  v <- restrict("x") |>
+    require_disjoint(~ c(a_rather_long_reference_table_name,
+                         another_rather_long_reference_table_name,
+                         a_third_rather_long_reference_name))
+  expect_length(steps(v)$label, 1L)
+  expect_error(
+    v(1:3, a_rather_long_reference_table_name = 3,
+      another_rather_long_reference_table_name = 9,
+      a_third_rather_long_reference_name = 8),
+    "must not share values with c(a_rather_long", fixed = TRUE)
+})

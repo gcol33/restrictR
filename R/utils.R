@@ -154,10 +154,25 @@ eval_formula <- function(formula, value, name, ctx) {
       }
       fail(name, sprintf(
         "cannot evaluate `%s`: %s%s",
-        deparse(expr), conditionMessage(e), hint
+        deparse_line(expr), conditionMessage(e), hint
       ))
     }
   )
+}
+
+
+#' Expression as a Single Line of Text
+#'
+#' `deparse()` splits a long expression over several strings; labels and
+#' messages need exactly one.
+#'
+#' @param expr a language object.
+#'
+#' @return character(1)
+#'
+#' @noRd
+deparse_line <- function(expr) {
+  paste(trimws(deparse(expr, width.cutoff = 500L)), collapse = " ")
 }
 
 

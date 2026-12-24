@@ -297,7 +297,7 @@ count_bound_step <- function(restriction, n, lbl, violated, extent) {
 #' @noRd
 count_matches_step <- function(restriction, formula, example, noun, extent) {
   check_one_sided(formula, example)
-  expr_text <- deparse(formula[[2L]])
+  expr_text <- deparse_line(formula[[2L]])
   lbl <- sprintf("%s must match %s", noun, expr_text)
 
   add_step(restriction, new_step(
@@ -309,7 +309,7 @@ count_matches_step <- function(restriction, formula, example, noun, extent) {
       expected <- eval_count(formula, value, name, ctx, expr_text)
       actual <- extent$count(value)
       if (actual != expected) {
-        fail(name, sprintf("%s (%d)", lbl, expected),
+        fail(name, sprintf("%s (%s)", lbl, format(expected, scientific = FALSE)),
              found = extent$describe(actual))
       }
     }

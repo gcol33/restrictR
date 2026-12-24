@@ -213,6 +213,39 @@ test_that("formula deps are the variables read, not members or built-in names", 
 
 
 
+test_that("count-matching steps report a non-integer expected count", {
+  v <- restrict("x") |> require_length_matches(~ nrow(newdata) / 2)
+  expect_error(v(1:2, newdata = data.frame(a = 1:3)),
+               "x: length must match nrow(newdata)/2 (1.5)", fixed = TRUE)
+  expect_silent(v(1:2, newdata = data.frame(a = 1:4)))
+
+  n_v <- restrict("x") |> require_length_matches(~ n)
+  expect_error(n_v(1:2, n = Inf), "(Inf)", fixed = TRUE)
+  expect_error(n_v(1:2, n = 3e10), "(30000000000)", fixed = TRUE)
+  expect_error(n_v(1:2, n = 100000), "(100000)", fixed = TRUE)
+  expect_false(is_valid(n_v, 1:2, n = 2.5))
+
+  m <- restrict("m") |> require_nrow_matches(~ n)
+  expect_error(m(data.frame(a = 1:2), n = 2.5), "(2.5)", fixed = TRUE)
+})
+
+test_that("a long formula gives a single-line label", {
+  v <- restrict("x") |>
+    require_length_matches(~ nrow(a_rather_long_reference_table_name) +
+                             nrow(another_rather_long_reference_table_name) + 1L)
+  expect_length(steps(v)$label, 1L)
+  expect_false(grepl("\n", steps(v)$label, fixed = TRUE))
+  expect_type(as_contract_text(v), "character")
+  expect_length(as_contract_block(v), 1L)
+  expect_output(print(v), "another_rather_long_reference_table_name")
+  a <- data.frame(i = 1:2)
+  expect_silent(v(1:5, a_rather_long_reference_table_name = a,
+                  another_rather_long_reference_table_name = a))
+  expect_length(
+    validation_errors(v, 1:4, a_rather_long_reference_table_name = a,
+                      another_rather_long_reference_table_name = a), 1L)
+})
+
 test_that("require_dim accepts dims that are all NA", {
   v <- restrict("m") |> require_dim(c(NA, NA))
   expect_silent(v(matrix(0, 2, 3)))
