@@ -287,3 +287,18 @@ test_that("require_col() gives a path-aware error on non-data.frame input", {
                'm: must be a data.frame to check column "x2", got matrix')
   expect_error(v(1:4), 'm: must be a data.frame to check column "x2"')
 })
+
+
+test_that("require_finite fails with a validation error on non-atomic input", {
+  v <- restrict("x") |> require_finite()
+  expect_error(v(list(1, 2)), "x: must be an atomic vector, got list",
+               class = "restrictR_failure")
+  expect_error(v(data.frame(a = 1)), class = "restrictR_failure")
+  expect_error(v(mean), class = "restrictR_failure")
+  expect_silent(v(NULL))
+  expect_silent(v(c(1, NA)))
+
+  nv <- restrict("x") |> require_numeric() |> require_finite()
+  expect_identical(validation_errors(nv, list(1)),
+                   "x: must be numeric, got list")
+})

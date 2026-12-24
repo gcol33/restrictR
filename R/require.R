@@ -247,6 +247,7 @@ require_finite <- function(restriction) {
   add_step(restriction, new_step(
     msg_finite,
     fn = function(value, name, ctx) {
+      check_atomic(value, name)
       # NA positions belong to require_no_na()
       non_finite <- setdiff(which(!is.finite(value)), which(is.na(value)))
       if (length(non_finite) > 0L) {
