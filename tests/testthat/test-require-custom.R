@@ -51,3 +51,16 @@ test_that("require_custom() validates fn argument", {
     "must be a function"
   )
 })
+
+
+test_that("fail() joins a `found` of several values into one message", {
+  v <- restrict("x") |>
+    require_custom("no", function(value, name, ctx) {
+      fail(name, "bad", found = value)
+    })
+  err <- tryCatch(v(1:3), restrictR_failure = function(e) e)
+  expect_identical(conditionMessage(err), "x: bad\n  Found: 1, 2, 3")
+  expect_identical(validation_errors(v, 1:3), "x: bad\n  Found: 1, 2, 3")
+  expect_length(conditionMessage(
+    tryCatch(v(character(0)), restrictR_failure = function(e) e)), 1L)
+})

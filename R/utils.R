@@ -49,7 +49,7 @@ restrictR_failure <- function(path, message, found = NULL, at = NULL,
                               precondition = FALSE) {
   msg <- sprintf("%s: %s", path, message)
   if (!is.null(found)) {
-    msg <- paste0(msg, "\n  Found: ", found)
+    msg <- paste0(msg, "\n  Found: ", paste(found, collapse = ", "))
   }
   if (!is.null(at)) {
     if (length(at) <= 5L) {
