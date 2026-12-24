@@ -10,7 +10,8 @@
   they already did in the validated value.
 * `require_length()`, `require_length_min()`, `require_length_max()`,
   `require_nrow_min()` and `require_ncol_min()` check when the step is added
-  that `n` is a single non-negative whole number.
+  that `n` is a single non-negative whole number. They and `require_nchar()`
+  accept counts beyond the integer range, such as `3e9`.
 * `require_dim()` accepts dimensions that are all `NA`.
 * Formula steps accept namespace-qualified objects:
   `~ sum(sapply(newdata, base::is.numeric))` depends on `newdata` only.
