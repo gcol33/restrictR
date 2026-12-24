@@ -1,3 +1,30 @@
+# restrictR (development version)
+
+* `require_unique()`, `require_one_of()` and `require_no_na()` fail with a
+  validation error on a function, environment, formula or other language
+  object. Lists are still accepted. `require_unique()` checks a data.frame row
+  by row; `require_one_of()` rejects one with a type error.
+* `require_finite()` fails with a validation error on a list, data.frame or
+  function.
+* `require_contains()` and `require_set_equal()` ignore `NA` in `values`, as
+  they already did in the validated value.
+* `require_length()`, `require_length_min()`, `require_length_max()`,
+  `require_nrow_min()` and `require_ncol_min()` check when the step is added
+  that `n` is a single non-negative whole number.
+* `require_dim()` accepts dimensions that are all `NA`.
+* Formula steps accept namespace-qualified objects:
+  `~ sum(sapply(newdata, base::is.numeric))` depends on `newdata` only.
+  Parameters of an anonymous function and names the formula assigns are no
+  longer context dependencies. The error for a missing dependency gives the
+  qualified spelling when a package object of that name exists.
+* `require_length_matches()`, `require_nrow_matches()` and
+  `require_ncol_matches()` fail with a validation error when the formula gives
+  a fractional, infinite or very large count.
+* A long formula gives a single-line step label, so `steps()`,
+  `as_contract_text()` and `as_contract_block()` work with it.
+* Validators drop unnamed context arguments also when named ones are present.
+* `fail()` joins a `found` of several values into one message.
+
 # restrictR 0.3.0
 
 * New character steps `require_pattern()`, `require_nchar()` and
