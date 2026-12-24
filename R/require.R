@@ -554,6 +554,7 @@ require_ncol_matches <- function(restriction, formula) {
 #' @family structure checks
 #' @export
 require_dim <- function(restriction, dims) {
+  if (is.logical(dims) && all(is.na(dims))) dims <- as.numeric(dims)
   known <- dims[!is.na(dims)]
   if (!is.numeric(dims) || length(dims) == 0L ||
       any(known < 0 | known != floor(known))) {

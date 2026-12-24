@@ -210,3 +210,12 @@ test_that("formula deps are the variables read, not members or built-in names", 
   w <- restrict("x") |> require_length_matches(~ length(.value))
   expect_invisible(w(1:3))
 })
+
+
+
+test_that("require_dim accepts dims that are all NA", {
+  v <- restrict("m") |> require_dim(c(NA, NA))
+  expect_silent(v(matrix(0, 2, 3)))
+  expect_error(v(array(0, c(2, 2, 2))), "must have dim (any, any)", fixed = TRUE)
+  expect_error(restrict("m") |> require_dim(c(TRUE, NA)), "`dims` must be")
+})
