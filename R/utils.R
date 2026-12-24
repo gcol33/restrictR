@@ -719,22 +719,33 @@ check_one_sided <- function(formula, example) {
 
 #' Quote Values for Messages
 #'
-#' @param x vector of values.
+#' @param x vector of values; an empty one gives `"(none)"`.
 #' @param max number of values shown before the list is cut with `...`.
 #'
 #' @noRd
 quoted <- function(x, max = Inf) {
   x <- as.character(x)
+  if (length(x) == 0L) return("(none)")
   out <- paste0('"', x[seq_len(min(length(x), max))], '"', collapse = ", ")
   if (length(x) > max) paste0(out, ", ...") else out
 }
+
+
+#' Count as Text
+#'
+#' Prints every digit, also for a count beyond the integer range.
+#'
+#' @param k a whole number or `Inf`.
+#'
+#' @noRd
+format_count <- function(k) sprintf("%.0f", k)
 
 
 #' Count With Its Unit
 #'
 #' @noRd
 count_noun <- function(k, unit) {
-  sprintf("%d %s%s", k, unit, if (k == 1L) "" else "s")
+  sprintf("%s %s%s", format_count(k), unit, if (k == 1L) "" else "s")
 }
 
 

@@ -339,3 +339,11 @@ test_that("the qualified spelling is found for a function imported by a package"
   expect_identical(qualified_name("median", new.env(parent = imports)),
                    "stats::median")
 })
+
+test_that("count bounds beyond the integer range are accepted", {
+  expect_identical(steps(restrict("x") |> require_length_max(3e9))$label,
+                   "must have length <= 3000000000")
+  expect_identical(steps(restrict("x") |> require_nrow_min(3e9))$label,
+                   "must have at least 3000000000 rows")
+  expect_silent((restrict("x") |> require_length_max(3e9))(1:3))
+})

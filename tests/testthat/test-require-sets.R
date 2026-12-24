@@ -168,3 +168,10 @@ test_that("NA in the reference of require_contains()/require_set_equal() is igno
   expect_error(has(c("b", NA)), 'missing required value: "a"')
   expect_false(grepl("NA", steps(has)$label))
 })
+
+test_that("an empty reference set is labelled as empty", {
+  expect_identical(steps(restrict("x") |> require_set_equal(NA))$label,
+                   "values must be exactly the set: (none)")
+  expect_identical(steps(restrict("x") |> require_names(character(0)))$label,
+                   "names must be exactly: (none)")
+})

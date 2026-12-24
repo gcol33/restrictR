@@ -331,7 +331,7 @@ count_matches_step <- function(restriction, formula, example, noun, extent) {
 
 length_extent <- list(
   count = length,
-  describe = function(k) sprintf("length %d", k),
+  describe = function(k) sprintf("length %s", format_count(k)),
   guard = function(value, name) invisible(NULL)
 )
 
@@ -412,7 +412,7 @@ require_named <- function(restriction) {
 #' @export
 require_length <- function(restriction, n) {
   count_bound_step(restriction, n,
-                   function(n) sprintf("must have length %d", n),
+                   function(n) sprintf("must have length %s", format_count(n)),
                    function(k) k != n, length_extent)
 }
 
@@ -430,7 +430,7 @@ require_length <- function(restriction, n) {
 #' @export
 require_length_min <- function(restriction, n) {
   count_bound_step(restriction, n,
-                   function(n) sprintf("must have length >= %d", n),
+                   function(n) sprintf("must have length >= %s", format_count(n)),
                    function(k) k < n, length_extent)
 }
 
@@ -448,7 +448,7 @@ require_length_min <- function(restriction, n) {
 #' @export
 require_length_max <- function(restriction, n) {
   count_bound_step(restriction, n,
-                   function(n) sprintf("must have length <= %d", n),
+                   function(n) sprintf("must have length <= %s", format_count(n)),
                    function(k) k > n, length_extent)
 }
 

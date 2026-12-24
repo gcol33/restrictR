@@ -121,7 +121,8 @@ require_nchar <- function(restriction, min = 0, max = Inf) {
   } else if (min == 0) {
     sprintf("must have at most %s", count_noun(max, "character"))
   } else {
-    sprintf("must have between %d and %d characters", min, max)
+    sprintf("must have between %s and %s characters",
+            format_count(min), format_count(max))
   }
 
   string_step(restriction, lbl,
