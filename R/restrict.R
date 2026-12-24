@@ -88,8 +88,10 @@ make_validator <- function(name, steps) {
     on_fail <- match.arg(.on_fail)
     if (null_ok && is.null(value)) return(invisible(value))
     ctx <- c(list(...), .ctx %||% list())
-    # Deduplicate: ... wins over .ctx
-    ctx <- ctx[!duplicated(names(ctx))]
+    # Context is addressed by name: unnamed entries are dropped, and for a
+    # repeated name ... wins over .ctx
+    keys <- names(ctx) %||% rep("", length(ctx))
+    ctx <- ctx[!is.na(keys) & nzchar(keys) & !duplicated(keys)]
 
     # Enforce deps early
     if (length(all_deps) > 0L) {

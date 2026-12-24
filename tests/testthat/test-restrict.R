@@ -122,3 +122,14 @@ test_that("steps() agrees with print()", {
   expect_equal(nrow(steps(v)), 3L)
   expect_equal(steps(v)$label[3], "may be NULL")
 })
+
+
+test_that("unnamed context arguments are dropped, also next to named ones", {
+  v <- restrict("x") |> require_length_matches(~ 3)
+  expect_silent(v(1:3, 5))
+  expect_silent(v(1:3, 5, a = 2))
+  expect_silent(v(1:3, .ctx = list(5, a = 2)))
+  n_v <- restrict("x") |> require_length_matches(~ n)
+  expect_silent(n_v(1:3, 5, n = 3))
+  expect_error(n_v(1:3, 5), "depends on: n")
+})
